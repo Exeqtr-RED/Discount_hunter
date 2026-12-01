@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  // путь относительно папки prisma; hardcoded, чтобы проект работал сразу после клонирования
+  url      = "file:../db/custom.db"
+}
+
+// Товар в избранном: конкретное предложение конкретного маркетплейса
+model Favorite {
+  id          String       @id @default(cuid())
+  marketplace String // "wb" | "ozon" | "yam"
+  externalId  String // артикул площадки (sku)
+  query       String // поисковый запрос, по которому товар найден (для обновления цены)
+  name        String
+  brand       String?
+  imageUrl    String?
+  productUrl  String
+  createdAt   DateTime     @default(now())
+  points      PricePoint[]
+
+  @@unique([marketplace, externalId])
+}
+
+// Ежедневная точка цены: одна на товар за сутки (хранится минимум за день)
+model PricePoint {
+  id         String   @id @default(cuid())
+  favoriteId String
+  favorite   Favorite @relation(fields: [favoriteId], references: [id], onDelete: Cascade)
+  day        String // "YYYY-MM-DD" по МСК
+  price      Int // ₽
+  createdAt  DateTime @default(now())
+
+  @@unique([favoriteId, day])
+}
